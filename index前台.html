@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>显卡预订登记</title>
+    <style>
+        /* 你的现有样式... */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0a0a0a; color: #fff; padding: 20px; }
+        .container { max-width: 600px; margin: 0 auto; }
+        .header { text-align: center; margin-bottom: 30px; }
+        .header h1 { font-size: 24px; margin-bottom: 10px; }
+        .header p { color: #888; font-size: 14px; }
+        
+        .section { background: #1a1a1a; border-radius: 12px; padding: 20px; margin-bottom: 20px; border: 1px solid #333; }
+        .section-number { display: inline-block; width: 28px; height: 28px; background: #00d4aa; color: #000; border-radius: 50%; text-align: center; line-height: 28px; font-weight: bold; margin-right: 10px; }
+        .section-title { font-size: 16px; font-weight: 600; margin-bottom: 15px; display: flex; align-items: center; }
+        
+        .option-group { display: flex; flex-direction: column; gap: 10px; }
+        .option { display: flex; align-items: center; padding: 15px; background: #252525; border-radius: 8px; cursor: pointer; transition: all 0.3s; border: 2px solid transparent; }
+        .option:hover { background: #333; }
+        .option.selected { border-color: #00d4aa; background: #00d4aa10; }
+        .option input { display: none; }
+        .option-label { font-weight: 500; }
+        .option-desc { font-size: 12px; color: #888; margin-top: 2px; }
+        
+        .input-group { margin-bottom: 15px; }
+        .input-group label { display: block; margin-bottom: 8px; font-size: 14px; color: #ccc; }
+        .input-group input { width: 100%; padding: 12px 15px; background: #252525; border: 1px solid #333; border-radius: 8px; color: #fff; font-size: 14px; }
+        .input-group input:focus { outline: none; border-color: #00d4aa; }
+        
+        .submit-btn { width: 100%; padding: 16px; background: #00d4aa; color: #000; border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.3s; margin-top: 20px; }
+        .submit-btn:hover { background: #00f5c4; }
+        .submit-btn:disabled { background: #333; color: #666; cursor: not-allowed; }
+        
+        .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #00d4aa; color: #000; padding: 12px 24px; border-radius: 8px; font-weight: 500; opacity: 0; transition: opacity 0.3s; z-index: 1000; }
+        .toast.show { opacity: 1; }
+        
+        .security-note { text-align: center; color: #666; font-size: 12px; margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>显卡预订登记</h1>
+            <p>填写您的需求，有货立即通知您</p>
+        </div>
+
+        <!-- 步骤1：显卡型号 -->
+        <div class="section" data-step="1">
+            <div class="section-title">
+                <span class="section-number">1</span>
+                你想采买的显卡型号是什么？
+            </div>
+            <div class="option-group" id="gpu-options">
+                <label class="option" data-value="RTX5090">
+                    <input type="radio" name="gpu" value="RTX5090">
+                    <div>
+                        <div class="option-label">RTX 5090</div>
+                        <div class="option-desc">旗舰级性能</div>
+                    </div>
+                </label>
+                <label class="option" data-value="RTX4090">
+                    <input type="radio" name="gpu" value="RTX4090">
+                    <div>
+                        <div class="option-label">RTX 4090</div>
+                        <div class="option-desc">高端性能</div>
+                    </div>
+                </label>
+                <label class="option" data-value="RTX3090">
+                    <input type="radio" name="gpu" value="RTX3090">
+                    <div>
+                        <div class="option-label">RTX 3090</div>
+                        <div class="option-desc">性价比之选</div>
+                    </div>
+                </label>
+                <label class="option" data-value="other">
+                    <input type="radio" name="gpu" value="other">
+                    <div>
+                        <div class="option-label">其他型号</div>
+                        <div class="option-desc">请备注具体型号</div>
+                    </div>
+                </label>
+            </div>
+            <div class="input-group" id="other-gpu-input" style="display:none; margin-top:10px;">
+                <input type="text" id="gpu-other-text" placeholder="请输入具体显卡型号">
+            </div>
+        </div>
+
+        <!-- 步骤2：等待时间 -->
+        <div class="section" data-step="2">
+            <div class="section-title">
+                <span class="section-number">2</span>
+                大致可以等待多久？
+            </div>
+            <p style="color:#888; font-size:12px; margin-bottom:15px;">到货后我们邮箱主动联系你</p>
+            <div class="option-group" id="wait-options">
+                <label class="option" data-value="immediate">
+                    <input type="radio" name="wait" value="immediate">
+                    <div>
+                        <div class="option-label">立即</div>
+                        <div class="option-desc">急需，越快越好</div>
+                    </div>
+                </label>
+                <label class="option" data-value="15days">
+                    <input type="radio" name="wait" value="15days">
+                    <div>
+                        <div class="option-label">15天之内</div>
+                        <div class="option-desc">近期有需求</div>
+                    </div>
+                </label>
+                <label class="option" data-value="1month">
+                    <input type="radio" name="wait" value="1month">
+                    <div>
+                        <div class="option-label">一个月</div>
+                        <div class="option-desc">可以等待</div>
+                    </div>
+                </label>
+            </div>
+        </div>
+
+        <!-- 步骤3：个人信息 -->
+        <div class="section" data-step="3">
+            <div class="section-title">
+                <span class="section-number">3</span>
+                个人信息
+            </div>
+            <div class="input-group">
+                <label>姓名 *</label>
+                <input type="text" id="name" placeholder="请输入姓名" required>
+            </div>
+            <div class="input-group">
+                <label>手机号 *</label>
+                <input type="tel" id="phone" placeholder="请输入手机号" required maxlength="11">
+            </div>
+            <div class="input-group">
+                <label>邮箱</label>
+                <input type="email" id="email" placeholder="请输入邮箱（选填）">
+            </div>
+        </div>
+
+        <button class="submit-btn" id="submit-btn" onclick="submitForm()">提交预订</button>
+        <p class="security-note">🔒 数据安全加密保护</p>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // ==================== 配置区 ====================
+        const CONFIG = {
+            // 你的后端API地址（部署后替换）
+            API_BASE: 'https://your-backend-api.com/api',
+            // 备用：如果主API失败，数据暂存本地
+            STORAGE_KEY: 'gpu_booking_data',
+            // 埋点数据存储键
+            TRACKING_KEY: 'tracking_events',
+            // 设备指纹（简单版）
+            DEVICE_ID: generateDeviceId()
+        };
+
+        // ==================== 数据状态管理 ====================
+        const AppState = {
+            formData: {
+                gpu: '',
+                gpuOther: '',
+                waitTime: '',
+                name: '',
+                phone: '',
+                email: ''
+            },
+            trackingData: [],
+            sessionStart: Date.now()
+        };
+
+        // ==================== 初始化 ====================
+        document.addEventListener('DOMContentLoaded', function() {
+            restoreFromStorage(); // 恢复之前的数据
+            initTracking();       // 启动埋点
+            bindEvents();         // 绑定交互事件
+        });
+
+        // ==================== 本地存储功能 ====================
+        function saveToStorage() {
+            const data = {
+                formData: AppState.formData,
+                timestamp: Date.now(),
+                deviceId: CONFIG.DEVICE_ID
+            };
+            localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(data));
+        }
+
+        function restoreFromStorage() {
+            const saved = localStorage.getItem(CONFIG.STORAGE_KEY);
+            if (saved) {
+                try {
+                    const data = JSON.parse(saved);
+                    if (data.formData) {
+                        // 恢复表单数据
+                        Object.assign(AppState.formData, data.formData);
+                        fillFormUI();
+                    }
+                } catch(e) { console.error('恢复数据失败', e); }
+            }
+        }
+
+        function fillFormUI() {
+            const d = AppState.formData;
+            if (d.gpu) selectOption('gpu-options', d.gpu);
+            if (d.gpuOther) document.getElementById('gpu-other-text').value = d.gpuOther;
+            if (d.waitTime) selectOption('wait-options', d.waitTime);
+            if (d.name) document.getElementById('name').value = d.name;
+            if (d.phone) document.getElementById('phone').value = d.phone;
+            if (d.email) document.getElementById('email').value = d.email;
+        }
+
+        function selectOption(groupId, value) {
+            const group = document.getElementById(groupId);
+            const options = group.querySelectorAll('.option');
+            options.forEach(opt => {
+                if (opt.dataset.value === value) {
+                    opt.classList.add('selected');
+                    opt.querySelector('input').checked = true;
+                } else {
+                    opt.classList.remove('selected');
+                }
+            });
+        }
+
+        function clearStorage() {
+            localStorage.removeItem(CONFIG.STORAGE_KEY);
+        }
+
+        // ==================== 埋点系统 ====================
+        function initTracking() {
+            // 页面浏览埋点
+            trackEvent('page_view', {
+                url: window.location.href,
+                referrer: document.referrer,
+                screenSize: `${window.innerWidth}x${window.innerHeight}`
+            });
+
+            // 用户行为监听
+            document.addEventListener('click', function(e) {
+                const target = e.target.closest('.option, .submit-btn, input');
+                if (target) {
+                    trackEvent('click', {
+                        element: target.className || target.id || target.tagName,
+                        text: target.innerText?.substring(0, 50)
+                    });
+                }
+            });
+
+            // 输入框失焦埋点（统计填写进度）
+            document.querySelectorAll('input').forEach(input => {
+                input.addEventListener('blur', function() {
+                    if (this.value) {
+                        trackEvent('field_filled', {
+                            field: this.id,
+                            length: this.value.length
+                        });
+                        updateFormData();
+                    }
+                });
+            });
+
+            // 页面离开埋点
+            window.addEventListener('beforeunload', function() {
+                const duration = Date.now() - AppState.sessionStart;
+                trackEvent('page_leave', {
+                    duration: duration,
+                    formProgress: calculateProgress()
+                });
+                // 同步发送埋点数据
+                syncTrackingData();
+            });
+        }
+
+        function trackEvent(eventName, params = {}) {
+            const event = {
+                event: eventName,
+                params: {
+                    ...params,
+                    timestamp: Date.now(),
+                    deviceId: CONFIG.DEVICE_ID,
+                    sessionId: getSessionId()
+                }
+            };
+            AppState.trackingData.push(event);
+            
+            // 实时保存到localStorage（防止丢失）
+            localStorage.setItem(CONFIG.TRACKING_KEY, JSON.stringify(AppState.trackingData));
+            
+            console.log('[埋点]', eventName, params);
+        }
+
+        function calculateProgress() {
+            let filled = 0;
+            if (AppState.formData.gpu) filled++;
+            if (AppState.formData.waitTime) filled++;
+            if (AppState.formData.name) filled++;
+            if (AppState.formData.phone) filled++;
+            return Math.round((filled / 4) * 100);
+        }
+
+        // ==================== 表单交互 ====================
+        function bindEvents() {
+            // 显卡选项切换
+            document.querySelectorAll('#gpu-options .option').forEach(opt => {
+                opt.addEventListener('click', function() {
+                    document.querySelectorAll('#gpu-options .option').forEach(o => o.classList.remove('selected'));
+                    this.classList.add('selected');
+                    this.querySelector('input').checked = true;
+                    
+                    const value = this.dataset.value;
+                    document.getElementById('other-gpu-input').style.display = 
+                        value === 'other' ? 'block' : 'none';
+                    
+                    trackEvent('gpu_selected', { model: value });
+                    updateFormData();
+                });
+            });
+
+            // 等待时间选项
+            document.querySelectorAll('#wait-options .option').forEach(opt => {
+                opt.addEventListener('click', function() {
+                    document.querySelectorAll('#wait-options .option').forEach(o => o.classList.remove('selected'));
+                    this.classList.add('selected');
+                    this.querySelector('input').checked = true;
+                    trackEvent('waittime_selected', { time: this.dataset.value });
+                    updateFormData();
+                });
+            });
+
+            // 实时保存输入
+            document.querySelectorAll('input[type="text"], input[type="tel"], input[type="email"]').forEach(input => {
+                input.addEventListener('input', updateFormData);
+            });
+        }
+
+        function updateFormData() {
+            AppState.formData = {
+                gpu: document.querySelector('input[name="gpu"]:checked')?.value || '',
+                gpuOther: document.getElementById('gpu-other-text')?.value || '',
+                waitTime: document.querySelector('input[name="wait"]:checked')?.value || '',
+                name: document.getElementById('name')?.value || '',
+                phone: document.getElementById('phone')?.value || '',
+                email: document.getElementById('email')?.value || ''
+            };
+            saveToStorage();
+            validateForm();
+        }
+
+        function validateForm() {
+            const d = AppState.formData;
+            const isValid = d.gpu && d.waitTime && d.name && d.phone && d.phone.length === 11;
+            document.getElementById('submit-btn').disabled = !isValid;
+            return isValid;
+        }
+
+        // ==================== 提交与API通信 ====================
+        async function submitForm() {
+            if (!validateForm()) {
+                showToast('请完成所有必填项');
+                return;
+            }
+
+            const btn = document.getElementById('submit-btn');
+            btn.disabled = true;
+            btn.innerText = '提交中...';
+
+            // 构造提交数据
+            const submitData = {
+                ...AppState.formData,
+                deviceId: CONFIG.DEVICE_ID,
+                sessionId: getSessionId(),
+                trackingEvents: AppState.trackingData,
+                submitTime: Date.now(),
+                userAgent: navigator.userAgent,
+                ip: await getIP() // 获取IP（可选）
+            };
+
+            try {
+                // 方式1：发送到后端API
+                const response = await fetch(`${CONFIG.API_BASE}/submit`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(submitData)
+                });
+
+                if (response.ok) {
+                    trackEvent('submit_success', { data: submitData });
+                    showToast('预订成功！我们会尽快联系您');
+                    clearStorage();
+                    localStorage.removeItem(CONFIG.TRACKING_KEY);
+                    
+                    // 延迟跳转或显示成功页
+                    setTimeout(() => {
+                        document.body.innerHTML = `
+                            <div style="text-align:center; padding:50px 20px;">
+                                <div style="font-size:60px; margin-bottom:20px;">✅</div>
+                                <h2 style="margin-bottom:15px;">提交成功！</h2>
+                                <p style="color:#888;">我们会通过邮箱或短信通知您到货信息</p>
+                            </div>
+                        `;
+                    }, 1500);
+                } else {
+                    throw new Error('API错误');
+                }
+            } catch (error) {
+                console.error('提交失败:', error);
+                
+                // 方式2：API失败，保存到本地队列，稍后重试
+                saveToPendingQueue(submitData);
+                trackEvent('submit_offline_saved', { error: error.message });
+                
+                showToast('网络异常，数据已保存，请稍后重试');
+                btn.disabled = false;
+                btn.innerText = '重新提交';
+            }
+        }
+
+        // ==================== 辅助功能 ====================
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function generateDeviceId() {
+            let id = localStorage.getItem('device_id');
+            if (!id) {
+                id = 'D_' + Math.random().toString(36).substr(2, 9) + '_' + Date.now();
+                localStorage.setItem('device_id', id);
+            }
+            return id;
+        }
+
+        function getSessionId() {
+            let sid = sessionStorage.getItem('session_id');
+            if (!sid) {
+                sid = 'S_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+                sessionStorage.setItem('session_id', sid);
+            }
+            return sid;
+        }
+
+        async function getIP() {
+            try {
+                const res = await fetch('https://api.ipify.org?format=json');
+                const data = await res.json();
+                return data.ip;
+            } catch {
+                return 'unknown';
+            }
+        }
+
+        function saveToPendingQueue(data) {
+            const queue = JSON.parse(localStorage.getItem('pending_submits') || '[]');
+            queue.push(data);
+            localStorage.setItem('pending_submits', JSON.stringify(queue));
+        }
+
+        async function syncTrackingData() {
+            // 页面关闭前尝试同步埋点数据
+            if (AppState.trackingData.length === 0) return;
+            
+            // 使用 sendBeacon 确保数据发送（即使页面关闭）
+            const blob = new Blob([JSON.stringify({
+                events: AppState.trackingData,
+                deviceId: CONFIG.DEVICE_ID
+            })], { type: 'application/json' });
+            
+            navigator.sendBeacon?.(`${CONFIG.API_BASE}/tracking`, blob);
+        }
+
+        // 定期检查并重试离线数据（页面打开时）
+        async function retryPendingSubmits() {
+            const queue = JSON.parse(localStorage.getItem('pending_submits') || '[]');
+            if (queue.length === 0) return;
+
+            const newQueue = [];
+            for (const data of queue) {
+                try {
+                    const res = await fetch(`${CONFIG.API_BASE}/submit`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+                    if (!res.ok) newQueue.push(data); // 仍然失败，保留
+                } catch {
+                    newQueue.push(data);
+                }
+            }
+            localStorage.setItem('pending_submits', JSON.stringify(newQueue));
+        }
+
+        // 页面加载时尝试重试
+        retryPendingSubmits();
+    </script>
+</body>
+</html>
